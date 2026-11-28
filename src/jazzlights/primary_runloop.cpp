@@ -53,6 +53,8 @@ FastLedRunner gRunner(&gPlayer);
 typedef NoOpUi Esp32UiImpl;
 #elif JL_IS_CONTROLLER(ATOM_MATRIX)
 typedef AtomMatrixUi Esp32UiImpl;
+#elif JL_IS_CONTROLLER(ATOM_S3_LITE)
+typedef NoOpUi Esp32UiImpl;
 #elif JL_IS_CONTROLLER(ATOM_S3)
 typedef AtomS3Ui Esp32UiImpl;
 #elif JL_IS_CONTROLLER(M5STICK_C)
