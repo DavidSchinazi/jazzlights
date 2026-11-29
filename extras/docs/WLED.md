@@ -262,9 +262,10 @@ usermod. `#main` can be any branch, tag or commit. On a classic ESP32 with Bluet
 usermod switches the LED outputs to the parallel driver, see [Bluetooth](#bluetooth).
 Checked with a local clone of this repo (`git+file://`) and `esp32dev`.
 
-CI: the `wled` job in `.github/workflows/jazzlights.yml` runs `extras/wled/build.sh`, which
-builds every environment above. It then merges each image with its bootloader and partition
-table (`build.sh -t mergebin`, with the site's `merge-bin.py`), for the
+CI: the `wled` job in `.github/workflows/jazzlights.yml` builds each environment above in
+parallel, one per job, with `extras/wled/build.sh -e <environment> -t mergebin`. That
+merges each image with its bootloader and partition table (with the site's
+`merge-bin.py`), for the
 [web flasher](https://davidschinazi.github.io/jazzlights/flash/), which installs `main`'s
 builds. The flasher picks an image by chip family alone, so it has two WLED choices: one
 with the ATOM Matrix, ATOM S3 Lite, M5Stamp C3U and NanoC6 images, and one with the

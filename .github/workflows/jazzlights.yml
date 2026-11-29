@@ -152,6 +152,15 @@ jobs:
           esphome compile xmas_tree_ci.yaml
 
   wled:
+    strategy:
+      matrix:
+        # Each board is the name of an environment in extras/wled/platformio_override.ini without its jazzlights_ prefix.
+        board:
+          - atom_matrix
+          - atom_s3_lite
+          - atom_s3r
+          - m5stamp_c3u
+          - m5_nano_c6
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -160,7 +169,8 @@ jobs:
           path: |
             ~/.cache/pip
             extras/.wled/.platformio/.cache
-          key: ${{ runner.os }}-wled
+          # The boards need different PlatformIO packages, and a cache is only saved under a key that has none yet.
+          key: ${{ runner.os }}-wled-${{ matrix.board }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -170,24 +180,14 @@ jobs:
           node-version: "20"
       - name: Install PlatformIO Core
         run: pip install --upgrade platformio
-      - name: Build WLED with the JazzLights usermod
-        run: extras/wled/build.sh
-      # The web flasher installs these merged images, named after the environment without its jazzlights_ prefix, such
-      # as wled_atom_matrix.bin.
-      - name: Merge WLED images for the web flasher
-        run: |
-          extras/wled/build.sh -t mergebin
-          mkdir -p "${{ runner.temp }}/wled-merged"
-          for merged in extras/.wled/.pio/build/jazzlights_*/firmware-merged.bin; do
-            env_name="$(basename "$(dirname "${merged}")")"
-            cp "${merged}" "${{ runner.temp }}/wled-merged/wled_${env_name#jazzlights_}.bin"
-          done
-          ls -l "${{ runner.temp }}/wled-merged"
-      - name: Upload merged WLED images as artifact
+      # The web flasher installs these merged images, such as wled_atom_matrix.bin.
+      - name: Build merged WLED image with the JazzLights usermod
+        run: MERGED_BIN_PATH="${{ runner.temp }}/wled_${{ matrix.board }}.bin" extras/wled/build.sh -e jazzlights_${{ matrix.board }} -t mergebin
+      - name: Upload merged WLED image as artifact
         uses: actions/upload-artifact@v4
         with:
-          name: merged-binary-wled
-          path: "${{ runner.temp }}/wled-merged/*.bin"
+          name: merged-binary-wled_${{ matrix.board }}
+          path: "${{ runner.temp }}/wled_${{ matrix.board }}.bin"
           if-no-files-found: error
 
   pio-native-test:
