@@ -195,7 +195,7 @@ PatternBits ProtocolEngine::EnforceForcedPalette(PatternBits pattern) {
   return pattern;
 }
 
-#if JL_IS_CONFIG(CLOUDS)
+#if JL_HOME_ASSISTANT_LIGHT
 void ProtocolEngine::ReapplyForcedPalette() {
   currentPattern_ = EnforceForcedPalette(currentPattern_);
   nextPattern_ = EnforceForcedPalette(ComputeNextPattern(currentPattern_));
@@ -215,7 +215,7 @@ void ProtocolEngine::CloudNext(bool extraAdvance) {
            delegate_->PatternName(currentPattern_).c_str(), currentPattern_,
            delegate_->PatternName(nextPattern_).c_str(), nextPattern_, DEVICE_ID_HEX(currentLeader_));
 }
-#endif  // CLOUDS
+#endif  // JL_HOME_ASSISTANT_LIGHT
 
 void ProtocolEngine::UpdateOverriddenPatternWatcher(Precedence precedence) {
 #if JL_IS_CONFIG(ORRERY_LEADER)

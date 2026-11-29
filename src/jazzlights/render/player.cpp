@@ -397,16 +397,19 @@ bool Player::Render() {
     // TODO save CPU by not computing anything when disabled.
     frame_.pattern = 0;
   }
-#if JL_IS_CONFIG(CLOUDS)
+#if JL_HOME_ASSISTANT_LIGHT
   else if (engine_.followedNextHopNetworkId() == 0) {
     if (colorOverride_) {
       frame_.pattern = colorOverride_->r << 24 | colorOverride_->g << 16 | colorOverride_->b << 8 | 0x20;
-    } else if (forceClouds_) {
+    }
+#if JL_IS_CONFIG(CLOUDS)
+    else if (forceDefaultPattern_) {
       frame_.pattern &= 0xFFFFFFF0;
       frame_.pattern |= 0x000000F0;
     }
-  }
 #endif  // CLOUDS
+  }
+#endif  // JL_HOME_ASSISTANT_LIGHT
 
 #if JL_IS_CONFIG(ORRERY_PLANET)
   if (!engine_.creatureIsFollowingNonCreature()) { frame_.pattern = planetPattern_; }
@@ -544,13 +547,17 @@ std::string Player::CurrentEffectName() const { return jazzlights::PatternName(l
 
 void Player::SetEnabled(bool enabled) {
   if (enabled_ == enabled) { return; }
-#if JL_IS_CONFIG(CLOUDS)
+#if JL_HOME_ASSISTANT_LIGHT
   engine_.ClearUserInputTime();
   if (!enabled) {
-    forceClouds_ = true;
+    forceDefaultPattern_ = true;
+#if JL_IS_CONFIG(XMAS_TREE)
+    engine_.SetPatternAndLoop(kWarmPattern);
+#else   // XMAS_TREE
     engine_.ReapplyForcedPalette();
+#endif  // XMAS_TREE
   }
-#endif  // CLOUDS
+#endif  // JL_HOME_ASSISTANT_LIGHT
   enabled_ = enabled;
   UpdateStatusWatcher();
 }
@@ -578,22 +585,28 @@ void Player::SetBrightness(uint8_t brightness) {
 }
 
 void Player::UpdateStatusWatcher() {
-#if JL_IS_CONFIG(CLOUDS)
+#if JL_HOME_ASSISTANT_LIGHT
   if (statusWatcher_ != nullptr) { statusWatcher_->OnStatus(); }
-#endif  // CLOUDS
+#endif  // JL_HOME_ASSISTANT_LIGHT
 }
 
-#if JL_IS_CONFIG(CLOUDS)
-void Player::CloudNext() {
+#if JL_HOME_ASSISTANT_LIGHT
+void Player::HomeAssistantLightNext() {
   SetEnabled(true);
   DisableColorOverride();
-  const bool extraAdvance = forceClouds_;
-  forceClouds_ = false;
-  engine_.CloudNext(extraAdvance);
+  const bool leavingDefaultPattern = forceDefaultPattern_;
+  forceDefaultPattern_ = false;
+#if JL_IS_CONFIG(XMAS_TREE)
+  // The Xmas tree loops on its warm pattern, so resume the rotation when leaving it.
+  if (leavingDefaultPattern) { engine_.StopLooping(); }
+  engine_.CloudNext(/*extraAdvance=*/false);
+#else   // XMAS_TREE
+  engine_.CloudNext(/*extraAdvance=*/leavingDefaultPattern);
+#endif  // XMAS_TREE
   SendPendingMessage(/*sendAsap=*/true);
   if (statusWatcher_ != nullptr) { statusWatcher_->OnStatus(); }
 }
-#endif  // CLOUDS
+#endif  // JL_HOME_ASSISTANT_LIGHT
 
 void Player::Next() {
 #if JL_IS_CONFIG(CLOUDS)
@@ -617,6 +630,9 @@ std::string Player::PatternName(PatternBits pattern) const { return jazzlights::
 
 std::optional<PatternBits> Player::ForcedLeadingPattern() const {
 #if JL_IS_CONFIG(XMAS_TREE)
+#if JL_HOME_ASSISTANT_LIGHT
+  if (!forceDefaultPattern_) { return std::nullopt; }
+#endif  // JL_HOME_ASSISTANT_LIGHT
   return kWarmPattern;
 #elif JL_IS_CONFIG(CREATURE)
   return kCreaturePattern;

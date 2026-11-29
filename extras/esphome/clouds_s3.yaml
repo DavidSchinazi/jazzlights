@@ -37,6 +37,7 @@ external_components:
     refresh: 0s # Re-fetch the latest commit on every build.
 
 jazzlights:
+  config: clouds
 
 light:
   - platform: jazzlights

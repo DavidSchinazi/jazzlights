@@ -149,6 +149,7 @@ jobs:
           cp secrets.example.yaml secrets.yaml
           esphome compile clouds_ci.yaml
           esphome compile clouds_s3_ci.yaml
+          esphome compile xmas_tree_ci.yaml
 
   wled:
     runs-on: ubuntu-latest

@@ -130,7 +130,7 @@ void WebSocketServer::HandleMessage(AsyncWebSocketClient* client, uint8_t* data,
     } break;
     case WSType::kStatusNextPattern: {
       jll_info("Got WebSocket CloudNextPatern request from client #%u", Id(client));
-      player_.CloudNext();
+      player_.HomeAssistantLightNext();
       ShareStatus(client);
     } break;
   }

@@ -11,9 +11,9 @@
 
 namespace esphome::jazzlights_esphome {
 
-// Exposes the clouds as an RGB light. The light either renders JazzLights patterns, which is shown as the "Clouds"
-// effect, or a solid color, which is shown as no effect. Like the WebSocket server, turning the light off hands the
-// clouds back to their default patterns at full brightness.
+// Exposes the clouds or the Xmas tree as an RGB light. The light either renders JazzLights patterns, which is shown as
+// an effect named after the light (such as "Clouds"), or a solid color, which is shown as no effect. Like the WebSocket
+// server, turning the light off hands the device back to its default pattern at full brightness.
 class JazzLightsLight : public light::LightOutput,
                         public Component,
                         public Parented<JazzLightsComponent>,
@@ -45,9 +45,9 @@ class JazzLightsLight : public light::LightOutput,
 };
 
 // No-op effect, selecting it switches the light to JazzLights patterns. It is only allowed on JazzLightsLight.
-class JazzLightsCloudsEffect : public light::LightEffect {
+class JazzLightsPatternsEffect : public light::LightEffect {
  public:
-  explicit JazzLightsCloudsEffect(const char* name) : LightEffect(name) {}
+  explicit JazzLightsPatternsEffect(const char* name) : LightEffect(name) {}
   void apply() override {}
 };
 

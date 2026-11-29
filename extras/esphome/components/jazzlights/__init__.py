@@ -1,4 +1,4 @@
-"""ESPHome external component that runs JazzLights on the clouds.
+"""ESPHome external component that runs JazzLights on the clouds or the Xmas tree.
 
 This runs the full JazzLights stack (rendering, protocol engine, NimBLE, and UDP multicast via Esp32SocketManager)
 from ESPHome's loop. ESPHome manages the Wi-Fi link itself. The JazzLights sources are built as the ESP-IDF
@@ -19,6 +19,13 @@ DEPENDENCIES = ["wifi"]
 MULTI_CONF = False
 
 CONF_JAZZLIGHTS_ID = "jazzlights_id"
+CONF_CONFIG = "config"
+
+# Maps each supported value of the `config` option to its JL_CONFIG and BOOT_NAME.
+_CONFIGS = {
+    "clouds": ("CLOUDS", "CLOUDS-ESPHOME"),
+    "xmas_tree": ("XMAS_TREE", "XMAS-TREE-ESPHOME"),
+}
 
 # This isn't esphome::jazzlights because ESPHome's generated main.cpp has `using namespace esphome;`, which would
 # make that ambiguous with the ::jazzlights namespace of the JazzLights sources.
@@ -43,12 +50,13 @@ CONFIG_SCHEMA = cv.All(
     cv.Schema(
         {
             cv.GenerateID(): cv.declare_id(JazzLightsComponent),
+            # Which JazzLights device this is, which picks its layout and default pattern.
+            cv.Required(CONF_CONFIG): cv.one_of(*_CONFIGS, lower=True),
         }
     ).extend(cv.COMPONENT_SCHEMA),
     cv.only_on_esp32,
     cv.only_with_framework(Framework.ESP_IDF),
-    # JazzLights currently only supports the clouds on ATOM Matrix (ESP32) and ATOM S3 Lite (ESP32-S3) without the
-    # Arduino core.
+    # JazzLights currently only supports ATOM Matrix (ESP32) and ATOM S3 Lite (ESP32-S3) without the Arduino core.
     esp32.only_on_variant(supported=[VARIANT_ESP32, VARIANT_ESP32S3]),
     socket.consume_sockets(1, "jazzlights", socket.SocketType.UDP),
 )
@@ -73,12 +81,13 @@ async def to_code(config):
 
     is_esp32s3 = esp32.get_esp32_variant() == VARIANT_ESP32S3
 
-    # These mirror the build flags of the clouds, clouds_s3 and vest_idf_link environments in platformio.ini.
-    cg.add_build_flag("-DJL_CONFIG=CLOUDS")
-    # The ATOM S3 Lite has the same clouds pins as the ATOM S3, and unlike the ATOM S3 its controller doesn't need
+    jl_config, boot_name = _CONFIGS[config[CONF_CONFIG]]
+    # These mirror the build flags of the clouds, xmas_tree and vest_idf_link environments in platformio.ini.
+    cg.add_build_flag("-DJL_CONFIG=" + jl_config)
+    # The ATOM S3 Lite has the same LED pins as the ATOM S3, and unlike the ATOM S3 its controller doesn't need
     # M5Unified for its screen.
     cg.add_build_flag("-DJL_CONTROLLER=" + ("ATOM_S3_LITE" if is_esp32s3 else "ATOM_MATRIX"))
-    cg.add_build_flag("-DBOOT_NAME=CLOUDS-ESPHOME")
+    cg.add_build_flag("-DBOOT_NAME=" + boot_name)
     cg.add_build_flag("-DJL_ESPHOME=1")
     cg.add_build_flag("-DJL_ESP32_NIMBLE=1")
     cg.add_build_flag("-DJL_ESP32_WIFI_LINK=1")

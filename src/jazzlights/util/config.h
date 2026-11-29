@@ -176,6 +176,11 @@
 #define JL_ESPHOME 0
 #endif  // JL_ESPHOME
 
+// Whether Home Assistant controls this device as a light: the clouds through ESPHome or our WebSocket server, and the
+// Xmas tree through ESPHome. These devices play their default pattern until the light switches them to other patterns
+// or to a solid color, and go back to it when the light turns off.
+#define JL_HOME_ASSISTANT_LIGHT (JL_IS_CONFIG(CLOUDS) || (JL_IS_CONFIG(XMAS_TREE) && JL_ESPHOME))
+
 #ifndef JL_WLED
 // Set when building as a WLED usermod (see extras/wled). WLED then manages Wi-Fi and the LEDs, and the usermod runs the
 // protocol from WLED's loop.

@@ -153,7 +153,7 @@ class Player : private ProtocolEngine::Delegate {
   bool SoundReactiveEnabled() const;
 #endif  // JL_AUDIO_VISUALIZER
 
-#if JL_IS_CONFIG(CLOUDS)
+#if JL_HOME_ASSISTANT_LIGHT
   class StatusWatcher {
    public:
     virtual ~StatusWatcher() = default;
@@ -163,7 +163,8 @@ class Player : private ProtocolEngine::Delegate {
   void EnableColorOverride(CRGB colorOverride) { colorOverride_ = colorOverride; }
   void DisableColorOverride() { colorOverride_.reset(); }
   const std::optional<CRGB>& colorOverride() const { return colorOverride_; }
-  void CloudNext();
+  // Switches to the next pattern, leaving the default pattern if we were playing it.
+  void HomeAssistantLightNext();
 #elif JL_IS_CONFIG(ORRERY_PLANET)
   void SetPlanetPattern(PatternBits planetPattern) { planetPattern_ = planetPattern; }
   PatternBits GetPlanetPattern() const { return planetPattern_; }
@@ -243,9 +244,10 @@ class Player : private ProtocolEngine::Delegate {
   std::atomic<PatternBits> patternOverride_{0};
 #if JL_IS_CONFIG(FAIRY_WAND)
   OptionalMicroseconds overridePatternStartTime_;
-#elif JL_IS_CONFIG(CLOUDS)
+#elif JL_HOME_ASSISTANT_LIGHT
   StatusWatcher* statusWatcher_ = nullptr;  // Unowned.
-  bool forceClouds_ = true;
+  // Whether we play our default pattern: clouds for the clouds, and the warm pattern for the Xmas tree.
+  bool forceDefaultPattern_ = true;
   std::optional<CRGB> colorOverride_;
 #endif
 

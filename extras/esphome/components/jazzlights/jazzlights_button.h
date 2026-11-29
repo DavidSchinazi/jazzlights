@@ -6,10 +6,10 @@
 
 namespace esphome::jazzlights_esphome {
 
-// Switches the clouds to the next JazzLights pattern.
+// Switches to the next JazzLights pattern, leaving the default pattern if we were playing it.
 class JazzLightsNextButton : public button::Button, public Parented<JazzLightsComponent> {
  protected:
-  void press_action() override { this->parent_->player()->CloudNext(); }
+  void press_action() override { this->parent_->player()->HomeAssistantLightNext(); }
 };
 
 }  // namespace esphome::jazzlights_esphome

@@ -180,14 +180,14 @@ class ProtocolEngine {
   }
 #endif  // ORRERY_LEADER
 
-#if JL_IS_CONFIG(CLOUDS)
+#if JL_HOME_ASSISTANT_LIGHT
   void ClearUserInputTime() { lastUserInputTime_.reset(); }
   // Re-applies the forced palette to the current pattern and recomputes the next one.
   void ReapplyForcedPalette();
   // Advances the rotation. `extraAdvance` skips one extra pattern, used when leaving forced-clouds mode. Counts as
   // user input, and runs CheckLeaderAndPattern() internally.
   void CloudNext(bool extraAdvance);
-#endif  // CLOUDS
+#endif  // JL_HOME_ASSISTANT_LIGHT
 
  private:
   struct OriginatorEntry {

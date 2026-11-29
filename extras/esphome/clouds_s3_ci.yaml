@@ -33,6 +33,7 @@ external_components:
       path: components
 
 jazzlights:
+  config: clouds
 
 light:
   - platform: jazzlights

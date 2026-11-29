@@ -11,7 +11,7 @@
 
 namespace esphome::jazzlights_esphome {
 
-// Caps the brightness of the clouds, as a percentage, regardless of the light's brightness or whether the light is on.
+// Caps the brightness of the LEDs, as a percentage, regardless of the light's brightness or whether the light is on.
 // The value is saved across reboots.
 class JazzLightsMaxBrightnessNumber : public number::Number, public Component, public Parented<JazzLightsComponent> {
  public:
