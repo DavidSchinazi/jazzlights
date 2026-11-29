@@ -128,6 +128,13 @@ jobs:
           path: "${{ runner.temp }}/${{ matrix.pioenv }}.txt"
 
   esphome:
+    strategy:
+      matrix:
+        # Each config is the name of a file in extras/esphome without its _ci.yaml suffix.
+        config:
+          - clouds
+          - clouds_s3
+          - xmas_tree
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -137,7 +144,8 @@ jobs:
             ~/.cache/pip
             ~/.esphome
             extras/esphome/.esphome
-          key: ${{ runner.os }}-esphome
+          # The configs build different devices, and a cache is only saved under a key that has none yet.
+          key: ${{ runner.os }}-esphome-${{ matrix.config }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -147,9 +155,7 @@ jobs:
         working-directory: extras/esphome
         run: |
           cp secrets.example.yaml secrets.yaml
-          esphome compile clouds_ci.yaml
-          esphome compile clouds_s3_ci.yaml
-          esphome compile xmas_tree_ci.yaml
+          esphome compile ${{ matrix.config }}_ci.yaml
 
   wled:
     strategy:
