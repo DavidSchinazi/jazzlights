@@ -19,7 +19,8 @@ void TestCobsBuffers(const BufferViewU8 inputBuffers[], size_t numInputBuffers) 
   OwnedBufferU8 testBuffer(inputBufferLength);
   size_t testBufferOffset = 0;
   for (size_t i = 0; i < numInputBuffers; ++i) {
-    memcpy(&testBuffer[testBufferOffset], &inputBuffers[i][0], inputBuffers[i].size());
+    if (inputBuffers[i].empty()) { continue; }
+    memcpy(testBuffer.data() + testBufferOffset, inputBuffers[i].data(), inputBuffers[i].size());
     testBufferOffset += inputBuffers[i].size();
   }
   do {

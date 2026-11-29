@@ -22,7 +22,6 @@
 #include "jazzlights/orrery/orrery_common.h"
 #include "jazzlights/orrery/orrery_leader.h"
 #include "jazzlights/orrery/orrery_planet.h"
-#include "jazzlights/protocol/engine.h"
 #include "jazzlights/render/fastled_runner.h"
 #include "jazzlights/render/player.h"
 #include "jazzlights/ui/rotary_phone.h"
@@ -37,6 +36,7 @@
 #include "jazzlights/ui/ui_orrery_leader.h"
 #include "jazzlights/util/instrumentation.h"
 #include "jazzlights/util/log.h"
+#include "jazzlights/util/types.h"
 #include "jazzlights/websocket_server.h"
 
 #ifndef JL_TEST_MOTOR

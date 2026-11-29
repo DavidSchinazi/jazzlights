@@ -37,6 +37,27 @@ PatternBits RandomizePatternBits(PatternBits pattern);
 inline constexpr Precedence kCreatureOverridePrecedence = 10000;
 inline constexpr Precedence kDefaultOverridePrecedence = 36000;
 
+// The clouds and the Xmas tree drop to this precedence while they play their default pattern (clouds and warm
+// respectively), so that no one follows them. They use their base precedence while they play other patterns.
+inline constexpr Precedence kDefaultPatternPrecedence = 1;
+inline constexpr Precedence kCloudsBasePrecedence = 6000;
+inline constexpr Precedence kCloudsDevBasePrecedence = 5800;
+inline constexpr Precedence kXmasTreeBasePrecedence = 5000;
+// The Xmas tree ignores originators below this while it plays its default pattern or has had recent user input. It's
+// above every other device's precedence, such as the gauntlet's 5000 with its gain, so that only the clouds and a Core2
+// in override mode control it.
+inline constexpr Precedence kXmasTreeAdminPrecedence = 5500;
+// The clouds ignore originators below this while they play their default pattern or have had recent user input, so
+// that a Core2 in override mode controls them.
+inline constexpr Precedence kCloudsAdminPrecedence = kDefaultOverridePrecedence;
+// This keeps the Xmas tree in sync with the clouds whenever the clouds play patterns.
+static_assert(kCloudsBasePrecedence >= kXmasTreeAdminPrecedence && kCloudsDevBasePrecedence >= kXmasTreeAdminPrecedence,
+              "The Xmas tree needs to follow the clouds");
+// This lets a Core2 in override mode control both the clouds and the Xmas tree.
+static_assert(kDefaultOverridePrecedence >= kCloudsAdminPrecedence &&
+                  kDefaultOverridePrecedence >= kXmasTreeAdminPrecedence,
+              "A Core2 in override mode needs to control the clouds and the Xmas tree");
+
 constexpr Precedence OverridePrecedence() {
 #if JL_IS_CONFIG(CREATURE)
   return kCreatureOverridePrecedence;
