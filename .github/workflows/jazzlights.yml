@@ -102,6 +102,10 @@ jobs:
           - gauntlet
           - gauntlet_nimble
     runs-on: ubuntu-latest
+    env:
+      # PlatformIO's build cache keeps each object file under a hash of its sources and flags, so a build reuses the
+      # objects that the last run's build of the same environment compiled. It's pruned after the build, see below.
+      PLATFORMIO_BUILD_CACHE_DIR: ${{ github.workspace }}/.pio/build-cache
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -110,13 +114,26 @@ jobs:
             ~/.cache/pip
             ~/.platformio/.cache
           key: ${{ runner.os }}-pio
+      # Every run saves its own build cache, and the next run of the same environment starts from the latest one.
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.PLATFORMIO_BUILD_CACHE_DIR }}
+          key: ${{ runner.os }}-pio-build-${{ matrix.pioenv }}-${{ github.run_id }}
+          restore-keys: ${{ runner.os }}-pio-build-${{ matrix.pioenv }}-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install PlatformIO Core
         run: pip install --upgrade platformio
       - name: PlatformIO Build
-        run: pio run -e ${{ matrix.pioenv }}
+        run: |
+          touch "${{ runner.temp }}/build-start"
+          pio run -e ${{ matrix.pioenv }}
+      # SCons updates the modification time of every cache entry it reuses, so the entries older than the build are
+      # ones it didn't use, from code that has changed since. Deleting them keeps the cache the size of one build. The
+      # cache's own files at its top level stay.
+      - name: Prune Build Cache
+        run: find "${PLATFORMIO_BUILD_CACHE_DIR}" -mindepth 2 -type f ! -newer "${{ runner.temp }}/build-start" -delete
       - name: Check Binary Size
         # Explicitly specifying bash enables pipefail, so a failure isn't hidden by tee.
         shell: bash
@@ -231,6 +248,10 @@ jobs:
           - orrery_sun
           - orrery_motor_test_m5stamp_s3
     runs-on: ubuntu-latest
+    env:
+      # PlatformIO's build cache keeps each object file under a hash of its sources and flags, so a build reuses the
+      # objects that the last run's build of the same environment compiled. See pio-build.
+      PLATFORMIO_BUILD_CACHE_DIR: ${{ github.workspace }}/.pio/build-cache
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -239,13 +260,23 @@ jobs:
             ~/.cache/pip
             ~/.platformio/.cache
           key: ${{ runner.os }}-pio
+      # Every run saves its own build cache, and the next run of the same environment starts from the latest one.
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.PLATFORMIO_BUILD_CACHE_DIR }}
+          key: ${{ runner.os }}-pio-build-${{ matrix.pioenv }}-${{ github.run_id }}
+          restore-keys: ${{ runner.os }}-pio-build-${{ matrix.pioenv }}-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install PlatformIO Core
         run: pip install --upgrade platformio
       - name: PlatformIO Build Merged Binary
-        run: MERGED_BIN_PATH="${{ runner.temp }}/${{ matrix.pioenv }}.bin" pio run -t mergebin -e ${{ matrix.pioenv }}
+        run: |
+          touch "${{ runner.temp }}/build-start"
+          MERGED_BIN_PATH="${{ runner.temp }}/${{ matrix.pioenv }}.bin" pio run -t mergebin -e ${{ matrix.pioenv }}
+      - name: Prune Build Cache
+        run: find "${PLATFORMIO_BUILD_CACHE_DIR}" -mindepth 2 -type f ! -newer "${{ runner.temp }}/build-start" -delete
       - name: Upload Merged Binary as Artifact
         uses: actions/upload-artifact@v4
         with:
