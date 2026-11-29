@@ -286,7 +286,8 @@ The usermod has three modes, chosen in its settings page:
 For reference, the current base + gain values are: creature 1+0, orrery planet 100+100,
 orrery leader 222+0, wands, staffs, hats and shoes 500+100, vest and default 1000+1000,
 gauntlet 4000+1000, xmas tree 5000+100, clouds 6000+100, sound-reactive dome 10000+0,
-Core2 "override" 36000+5000, and admin 60000.
+Core2 "override" 36000+5000, and admin 60000. The xmas tree and the clouds drop to 1+0
+while they play their default pattern (warm and clouds respectively).
 
 Reasons for the defaults:
 

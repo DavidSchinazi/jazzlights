@@ -53,6 +53,19 @@ constexpr PatternBits kWarmPattern = 0x00001500;
 #elif JL_IS_CONFIG(CREATURE)
 constexpr PatternBits kCreaturePattern = 0x0000FF00;
 #endif
+
+#if JL_HAS_DEFAULT_PATTERN
+// The pattern we display instead of `pattern` while we play our default pattern.
+PatternBits DefaultPattern(PatternBits pattern) {
+#if JL_IS_CONFIG(CLOUDS)
+  // This keeps the other bits, which change with the rotation, so that each clouds pattern gets its own lightning.
+  return (pattern & 0xFFFFFFF0) | 0x000000F0;
+#else   // CLOUDS
+  (void)pattern;
+  return kWarmPattern;
+#endif  // CLOUDS
+}
+#endif  // JL_HAS_DEFAULT_PATTERN
 }  // namespace
 
 static constexpr CRGB WarmColor() {
@@ -277,10 +290,12 @@ void Player::Begin() {
   ForcePalette(kForestPalette);
 #endif  // RHINO_HAT || RHINO_STAFF
 
+#if JL_HAS_DEFAULT_PATTERN
+  SetForceDefaultPattern(forceDefaultPattern_);
+#endif  // JL_HAS_DEFAULT_PATTERN
+
 #if defined(JL_START_SPECIAL) && JL_START_SPECIAL
   HandleSpecial();
-#elif JL_IS_CONFIG(XMAS_TREE)
-  engine_.SetPatternAndLoop(kWarmPattern);
 #elif JL_IS_CONFIG(HAMMER)
   // Hammer defaults to looping glow-red pattern.
   engine_.SetPatternAndLoop(0x00080000);
@@ -397,19 +412,17 @@ bool Player::Render() {
     // TODO save CPU by not computing anything when disabled.
     frame_.pattern = 0;
   }
-#if JL_HOME_ASSISTANT_LIGHT
+#if JL_HAS_DEFAULT_PATTERN
+  // While we follow another device, we display its pattern instead.
   else if (engine_.followedNextHopNetworkId() == 0) {
+    if (forceDefaultPattern_) { frame_.pattern = DefaultPattern(frame_.pattern); }
+#if JL_HOME_ASSISTANT_LIGHT
     if (colorOverride_) {
       frame_.pattern = colorOverride_->r << 24 | colorOverride_->g << 16 | colorOverride_->b << 8 | 0x20;
     }
-#if JL_IS_CONFIG(CLOUDS)
-    else if (forceDefaultPattern_) {
-      frame_.pattern &= 0xFFFFFFF0;
-      frame_.pattern |= 0x000000F0;
-    }
-#endif  // CLOUDS
-  }
 #endif  // JL_HOME_ASSISTANT_LIGHT
+  }
+#endif  // JL_HAS_DEFAULT_PATTERN
 
 #if JL_IS_CONFIG(ORRERY_PLANET)
   if (!engine_.creatureIsFollowingNonCreature()) { frame_.pattern = planetPattern_; }
@@ -550,12 +563,8 @@ void Player::SetEnabled(bool enabled) {
 #if JL_HOME_ASSISTANT_LIGHT
   engine_.ClearUserInputTime();
   if (!enabled) {
-    forceDefaultPattern_ = true;
-#if JL_IS_CONFIG(XMAS_TREE)
-    engine_.SetPatternAndLoop(kWarmPattern);
-#else   // XMAS_TREE
+    SetForceDefaultPattern(true);
     engine_.ReapplyForcedPalette();
-#endif  // XMAS_TREE
   }
 #endif  // JL_HOME_ASSISTANT_LIGHT
   enabled_ = enabled;
@@ -590,19 +599,24 @@ void Player::UpdateStatusWatcher() {
 #endif  // JL_HOME_ASSISTANT_LIGHT
 }
 
+#if JL_HAS_DEFAULT_PATTERN
+void Player::SetForceDefaultPattern(bool forceDefaultPattern) {
+  forceDefaultPattern_ = forceDefaultPattern;
+  // While we play our default pattern, we don't want anyone to follow us, and we only follow devices with admin-level
+  // precedence, like the clouds when they play patterns for the Xmas tree.
+  engine_.SetPrecedenceOverride(forceDefaultPattern ? std::optional<Precedence>(kDefaultPatternPrecedence)
+                                                    : std::nullopt);
+  engine_.SetKeepLeading(forceDefaultPattern);
+}
+#endif  // JL_HAS_DEFAULT_PATTERN
+
 #if JL_HOME_ASSISTANT_LIGHT
 void Player::HomeAssistantLightNext() {
   SetEnabled(true);
   DisableColorOverride();
   const bool leavingDefaultPattern = forceDefaultPattern_;
-  forceDefaultPattern_ = false;
-#if JL_IS_CONFIG(XMAS_TREE)
-  // The Xmas tree loops on its warm pattern, so resume the rotation when leaving it.
-  if (leavingDefaultPattern) { engine_.StopLooping(); }
-  engine_.CloudNext(/*extraAdvance=*/false);
-#else   // XMAS_TREE
+  SetForceDefaultPattern(false);
   engine_.CloudNext(/*extraAdvance=*/leavingDefaultPattern);
-#endif  // XMAS_TREE
   SendPendingMessage(/*sendAsap=*/true);
   if (statusWatcher_ != nullptr) { statusWatcher_->OnStatus(); }
 }
@@ -611,6 +625,8 @@ void Player::HomeAssistantLightNext() {
 void Player::Next() {
 #if JL_IS_CONFIG(CLOUDS)
   SetEnabled(!enabled());
+#elif JL_HAS_DEFAULT_PATTERN
+  SetForceDefaultPattern(false);
 #endif  // CLOUDS
   engine_.GoToNextPattern();
   SendPendingMessage(/*sendAsap=*/true);
@@ -629,12 +645,7 @@ void Player::ForcePalette(uint8_t palette) {
 std::string Player::PatternName(PatternBits pattern) const { return jazzlights::PatternName(pattern, *this); }
 
 std::optional<PatternBits> Player::ForcedLeadingPattern() const {
-#if JL_IS_CONFIG(XMAS_TREE)
-#if JL_HOME_ASSISTANT_LIGHT
-  if (!forceDefaultPattern_) { return std::nullopt; }
-#endif  // JL_HOME_ASSISTANT_LIGHT
-  return kWarmPattern;
-#elif JL_IS_CONFIG(CREATURE)
+#if JL_IS_CONFIG(CREATURE)
   return kCreaturePattern;
 #elif JL_IS_CONFIG(ORRERY_PLANET)
   return planetPattern_;

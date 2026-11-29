@@ -69,6 +69,9 @@ PlatformIO. Bluetooth syncing works regardless of the Wi-Fi network.
 - **Next pattern button**: switches to the next JazzLights pattern. The device
   plays its default pattern (clouds for the clouds, warm white for the Xmas
   tree) until this is pressed, and then cycles through other patterns.
+  While it plays its default pattern, other JazzLights devices don't follow
+  it. When the clouds play other patterns, the Xmas tree follows them. A Core2
+  in override mode controls both.
 - **Max brightness number**: caps the brightness of the LEDs as a percentage,
   whether the light is on or off. It's saved across reboots.
 

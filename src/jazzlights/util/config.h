@@ -176,6 +176,11 @@
 #define JL_ESPHOME 0
 #endif  // JL_ESPHOME
 
+// Whether this device plays a default pattern (clouds for the clouds, warm for the Xmas tree) until asked for the next
+// pattern. While it plays its default pattern it drops its precedence so that no one follows it, and ignores other
+// devices below kAdminPrecedence.
+#define JL_HAS_DEFAULT_PATTERN (JL_IS_CONFIG(CLOUDS) || JL_IS_CONFIG(XMAS_TREE))
+
 // Whether Home Assistant controls this device as a light: the clouds through ESPHome or our WebSocket server, and the
 // Xmas tree through ESPHome. These devices play their default pattern until the light switches them to other patterns
 // or to a solid color, and go back to it when the light turns off.

@@ -194,6 +194,10 @@ class Player : private ProtocolEngine::Delegate {
 
  private:
   void UpdateStatusWatcher();
+#if JL_HAS_DEFAULT_PATTERN
+  // Starts or stops playing our default pattern, along with the precedence and leading behavior that go with it.
+  void SetForceDefaultPattern(bool forceDefaultPattern);
+#endif  // JL_HAS_DEFAULT_PATTERN
 
   // From ProtocolEngine::Delegate.
   std::string PatternName(PatternBits pattern) const override;
@@ -246,10 +250,13 @@ class Player : private ProtocolEngine::Delegate {
   OptionalMicroseconds overridePatternStartTime_;
 #elif JL_HOME_ASSISTANT_LIGHT
   StatusWatcher* statusWatcher_ = nullptr;  // Unowned.
-  // Whether we play our default pattern: clouds for the clouds, and the warm pattern for the Xmas tree.
-  bool forceDefaultPattern_ = true;
   std::optional<CRGB> colorOverride_;
 #endif
+
+#if JL_HAS_DEFAULT_PATTERN
+  // Whether we play our default pattern: clouds for the clouds, and the warm pattern for the Xmas tree.
+  bool forceDefaultPattern_ = true;
+#endif  // JL_HAS_DEFAULT_PATTERN
 
 #if JL_IS_CONFIG(ORRERY_PLANET)
   PatternBits planetPattern_ = 0;

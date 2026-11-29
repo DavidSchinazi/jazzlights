@@ -22,6 +22,7 @@
 #include "jazzlights/orrery/orrery_common.h"
 #include "jazzlights/orrery/orrery_leader.h"
 #include "jazzlights/orrery/orrery_planet.h"
+#include "jazzlights/protocol/engine.h"
 #include "jazzlights/render/fastled_runner.h"
 #include "jazzlights/render/player.h"
 #include "jazzlights/ui/rotary_phone.h"
@@ -179,10 +180,10 @@ void SetupPrimaryRunLoop() {
   gPlayer.SetPrecedenceGain(0);
 #elif JL_IS_CONFIG(CLOUDS)
 #if !JL_DEV
-  gPlayer.SetBasePrecedence(6000);
+  gPlayer.SetBasePrecedence(kCloudsBasePrecedence);
   gPlayer.SetPrecedenceGain(100);
 #else   // JL_DEV
-  gPlayer.SetBasePrecedence(5800);
+  gPlayer.SetBasePrecedence(kCloudsDevBasePrecedence);
   gPlayer.SetPrecedenceGain(100);
 #endif  // JL_DEV
 #elif JL_IS_CONFIG(WAND) || JL_IS_CONFIG(STAFF) || JL_IS_CONFIG(HAT) || JL_IS_CONFIG(SHOE) ||              \
@@ -191,7 +192,7 @@ void SetupPrimaryRunLoop() {
   gPlayer.SetBasePrecedence(500);
   gPlayer.SetPrecedenceGain(100);
 #elif JL_IS_CONFIG(XMAS_TREE)
-  gPlayer.SetBasePrecedence(5000);
+  gPlayer.SetBasePrecedence(kXmasTreeBasePrecedence);
   gPlayer.SetPrecedenceGain(100);
 #elif JL_IS_CONFIG(CREATURE)
   gPlayer.SetBasePrecedence(1);

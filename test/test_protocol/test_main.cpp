@@ -595,6 +595,74 @@ void TestUserInputKeepsLeadingByDefault() {
   TEST_ASSERT(engine.currentLeader() == other);
 }
 
+void TestKeepLeading() {
+  FakeDelegate delegate;
+  ProtocolEngine engine(&delegate);
+  const Microseconds t0 = StartEngine(&engine);
+  engine.SetKeepLeading(true);
+  const NetworkDeviceId other = MakeDeviceId(0x20);
+
+  // We ignore an originator with better precedence that isn't admin-level.
+  engine.HandleReceivedMessage(MakeMessage(other, other, kAdminPrecedence - 1, t0), t0);
+  engine.CheckLeaderAndPattern(t0);
+  TEST_ASSERT(engine.currentLeader() == engine.localDeviceId());
+
+  // Unlike looping, the rotation continues.
+  TEST_ASSERT_FALSE(engine.isLooping());
+  const PatternBits next = engine.GetNextPattern();
+  TEST_ASSERT_NOT_EQUAL(engine.GetCurrentPattern(), next);
+  const Microseconds t1 = t0 + kEffectDuration + 1;
+  engine.CheckLeaderAndPattern(t1);
+  TEST_ASSERT_EQUAL_UINT32(next, engine.GetCurrentPattern());
+
+  // But we follow an admin-level originator.
+  engine.HandleReceivedMessage(MakeMessage(other, other, kAdminPrecedence, t1), t1);
+  engine.CheckLeaderAndPattern(t1);
+  TEST_ASSERT(engine.currentLeader() == other);
+}
+
+void TestPrecedenceOverride() {
+  FakeDelegate delegate;
+  ProtocolEngine engine(&delegate);
+  const Microseconds t0 = StartEngine(&engine);
+  engine.SetBasePrecedence(5000);
+  engine.SetPrecedenceGain(100);
+  engine.SetPrecedenceOverride(1);
+  const NetworkDeviceId other = MakeDeviceId(0x20);
+
+  // We advertise the override instead of our base precedence.
+  engine.CheckLeaderAndPattern(t0);
+  std::optional<ProtocolMessage> message = engine.GetMessageToSend();
+  TEST_ASSERT(message);
+  TEST_ASSERT_EQUAL_UINT16(1, message->precedence);
+
+  // So we follow an originator that our base precedence would beat.
+  engine.HandleReceivedMessage(MakeMessage(other, other, 500, t0), t0);
+  engine.CheckLeaderAndPattern(t0);
+  TEST_ASSERT(engine.currentLeader() == other);
+
+  // Clearing it goes back to our base precedence, and we lead again.
+  engine.SetPrecedenceOverride(std::nullopt);
+  engine.CheckLeaderAndPattern(t0);
+  TEST_ASSERT(engine.currentLeader() == engine.localDeviceId());
+  message = engine.GetMessageToSend();
+  TEST_ASSERT(message);
+  TEST_ASSERT_EQUAL_UINT16(5000, message->precedence);
+
+  // User input only adds its gain while there's no override.
+  engine.RecordUserInput(t0);
+  engine.SetPrecedenceOverride(1);
+  engine.CheckLeaderAndPattern(t0);
+  message = engine.GetMessageToSend();
+  TEST_ASSERT(message);
+  TEST_ASSERT_EQUAL_UINT16(1, message->precedence);
+  engine.SetPrecedenceOverride(std::nullopt);
+  engine.CheckLeaderAndPattern(t0);
+  message = engine.GetMessageToSend();
+  TEST_ASSERT(message);
+  TEST_ASSERT_EQUAL_UINT16(5100, message->precedence);
+}
+
 void TestPrecedenceDropReleasesFollowers() {
   // A leader at precedence 1000, followed by B directly, and by C through B.
   const NetworkDeviceId leader = MakeDeviceId(0x30);
@@ -703,6 +771,8 @@ void RunUnityTests() {
   RUN_TEST(TestLeadingPatternStillFollows);
   RUN_TEST(TestUserInputCanOnlyAddGain);
   RUN_TEST(TestUserInputKeepsLeadingByDefault);
+  RUN_TEST(TestKeepLeading);
+  RUN_TEST(TestPrecedenceOverride);
   RUN_TEST(TestPrecedenceDropReleasesFollowers);
   RUN_TEST(TestOrrerySceneId);
   RUN_TEST(TestOrrerySceneIdWatcher);

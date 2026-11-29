@@ -232,6 +232,7 @@ void ProtocolEngine::UpdateOverriddenPatternWatcher(Precedence precedence) {
 }
 
 Precedence ProtocolEngine::GetLocalPrecedence(Microseconds currentTime) {
+  if (precedenceOverride_) { return *precedenceOverride_; }
   return AddPrecedenceGain(basePrecedence_,
                            GetPrecedenceGain(lastUserInputTime_, currentTime, kInputDuration, precedenceGain_));
 }
@@ -277,9 +278,9 @@ void ProtocolEngine::CheckLeaderAndPattern(OptionalMicroseconds currentTimeOpt) 
                                   currentTime - *lastUserInputTime_ < kInputDuration;
   for (const OriginatorEntry& e : originatorEntries_) {
 #if !JL_IS_CONFIG(CREATURE) && !JL_IS_CONFIG(ORRERY_PLANET)
-    // Keep ourselves as leader if there was recent user button input or if we are looping, unless the originator has
-    // admin-level precedence.
-    if ((hadRecentUserInput || loop_) && e.precedence < kAdminPrecedence) { continue; }
+    // Keep ourselves as leader if there was recent user button input, if we are looping, or if we were asked to, unless
+    // the originator has admin-level precedence.
+    if ((hadRecentUserInput || loop_ || keepLeading_) && e.precedence < kAdminPrecedence) { continue; }
 #endif  // CREATURE
     if (e.retracted) {
       jll_debug("ignoring " DEVICE_ID_FMT " due to retracted", DEVICE_ID_HEX(e.originator));
